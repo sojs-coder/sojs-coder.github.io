@@ -74,6 +74,16 @@
 
     export const archiveProjects = [
         {
+            id: "relief-light",
+            title: "Relief Light",
+            description: "2.5D relighting of a photo from AI-generated normal, reflectance and surface maps.",
+            category: "Project",
+            liveUrl: "/relief/",
+            width: 900,
+            height: 562,
+            imageUrl: "/images/relief.png",
+        },
+        {
             id: "truss",
             title: "Truss",
             description: "Research coalition answering open questions in frontier research.",

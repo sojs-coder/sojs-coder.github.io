@@ -8,7 +8,7 @@
     // the section is tall, the stage sticks, and scrolling through it turns the ring once.
     // The full library lives in Panel3.svelte (heroProjects + archiveProjects). Pick what shows here by
     // title, in order; swap names in or out to change the lineup.
-    const SHOW = ["Signalor", "COMBATOS", "Company Evidence Index", "Forge Engine", "SODIUM", "CCPorted", "Ants", "Sawjess", "WorldVis", "Mural"];
+    const SHOW = ["Signalor", "Relief Light", "COMBATOS", "Company Evidence Index", "Forge Engine", "SODIUM", "CCPorted", "Ants", "Sawjess", "WorldVis", "Mural"];
     const library = [...heroProjects, ...archiveProjects];
     const projects = SHOW.map((title) => library.find((p) => p.title === title) ?? (() => { throw new Error(`No project titled "${title}" in Panel3.svelte`); })());
     const N = projects.length;
