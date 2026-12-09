@@ -3,70 +3,12 @@
     import Panel1 from "./lib/Panel1.svelte";
     import ProjectSpinner from "./lib/ProjectSpinner.svelte";
 
-    // Each section is one word on the picker drum plus the text box beside it. Add, remove or
-    // reorder entries here; the scroll length and timeline follow automatically.
-    // Optional `media` goes under the text: one { src, alt } is a photo, several are a slideshow
-    // that advances every SLIDE_MS.
-    // `body` paragraphs are HTML, so links work: 'I built <a href="https://signalor.app">Signalor</a>.'
-    // (Only ever put your own text here; it is inserted as-is.)
-    const sections = [
-        {
-            word: "think",
-            heading: "Hello",
-            body: [
-                'I\'m Matthieu. I am a student at <a href="https://ucsd.edu">UC San Diego</a>, where I help lead <a href="https://sdx.community">SDx</a> and <a href="https://trussforum.org">Truss</a>.',
-                'Previously, I\'ve worked at <a href="https://trymeadow.xyz">Meadow Cognition</a> and <a href="https://lawnly.com">Lawnly</a>, and I am currently employed by <a href="https://parafi.com">ParaFi Capital</a>.',
-            ],
-        },
-        {
-            word: "dream",
-            heading: "Currently,",
-            body: [
-                'I\'m working on building <a href="https://signalor.app">Signalor</a>, a platform for monitoring voices across the internet. What are people talking about, and how do they feel about it?',
-            ],
-            media: [
-                { src: "/images/signalor.png", alt: "Signalor" },
-                {
-                    src: "/images/signalor2.png",
-                    alt: "New Signalor homescreen",
-                },
-            ],
-        },
-        {
-            word: "explore",
-            heading: "When not at my desk",
-            body: [
-                "If I'm not sitting at my desk working, you'll find me outside, probably at the beach.",
-                "People spend so much time indoors, I think I would combust if I didn't spend enough time outside.",
-            ],
-            media: [
-                { src: "/images/beach.jpg", alt: "Beach" },
-                { src: "/images/beach2.jpg", alt: "Also beach" },
-                { src: "/images/beach3.jpg", alt: "More beach" },
-            ],
-        },
-        {
-            word: "build",
-            heading: "Projects",
-            body: [
-                'I love building things, so I build often. Recent projects include <a href="https://forge.sojs.dev">video game engines</a>, <a href="https://sojs.dev/ants">ant behavior simulations</a>, and <a href="https://devpost.com/software/outcast-virus">drone autonomy platforms</a>.',
-            ],
-            media: [
-                { src: "/images/forge.png", alt: "Forge Engine" },
-                { src: "/images/ccported.png", alt: "CCPorted" },
-                { src: "/images/ants.png", alt: "Ants" },
-                { src: "/images/combatos.png", alt: "COMBATOS" },
-            ],
-        },
-        {
-            word: "research",
-            heading: "Truss Forum",
-            body: [
-                'Recently, I have been working on forming <a href="https://trussforum.org">a research coalition</a>. I wanted to do some research on LLMs and their creativity, but I could not find a lab that interested me. With Truss, each member provides credibility to the other members, as a whole much stronger than a single independent researcher.',
-            ],
-            media: [{ src: "/images/truss.png", alt: "Truss Forum" }],
-        },
-    ];
+    import { en } from "./i18n.js";
+
+    // All copy lives in i18n.js (`en` here, `cl` for /cl). Each section is one word on the picker drum
+    // plus the text box beside it; the scroll length and timeline follow the number of sections.
+    let { t = en } = $props();
+    const sections = t.sections;
     const SLIDE_MS = 3000;
 
     // Timeline, in vh of scroll from the top of the sequence
@@ -290,7 +232,7 @@
     <section
         class="sequence"
         bind:this={sequence}
-        aria-label="Introduction"
+        aria-label={t.introLabel}
         style:height={reduced ? null : `${SCROLL + 100}vh`}
     >
         <div class="stage">
@@ -299,12 +241,12 @@
                 style:transform={`translateY(${q * 160}vh)`}
                 style:opacity={Math.max(0, 1 - q * 3)}
             >
-                <Panel1 />
+                <Panel1 {t} />
             </div>
             <div class="statement" style:opacity={clamp((q - 0.12) * 7)}>
                 <p
                     bind:this={para}
-                    aria-label={`And all there is left to do is ${sections[0].word}`}
+                    aria-label={`${t.leadLabel} ${sections[0].word}`}
                 >
                     <span
                         class="other-words"
@@ -314,7 +256,7 @@
                             1 - Math.max(0, q - 0.48) * 5,
                         )}
                     >
-                        And all there is<br />left to do is
+                        {@html t.lead}
                     </span>
                 </p>
                 <canvas bind:this={canvas} aria-hidden="true"></canvas>
@@ -350,27 +292,24 @@
                 aria-hidden="true"
                 style:opacity={Math.max(0, 1 - q * 8)}
             >
-                Scroll to continue
+                {t.scroll}
             </span>
         </div>
     </section>
     <section class="afterword" aria-labelledby="afterword-title">
-        <h2 id="afterword-title">Since you've scrolled this far</h2>
-        <p>
-            I'd love to hear from you, reach out at matthieu fuller [at] gmail.
-            Open to ideas, projects and conversation.
-        </p>
-        <p>Or, <a href="/resume.html">take a peek my resume</a></p>
+        <h2 id="afterword-title">{t.afterTitle}</h2>
+        <p>{t.afterBody}</p>
+        <p>{@html t.afterResume}</p>
     </section>
-    <ProjectSpinner />
-    <nav class="outro" aria-label="Links">
-        <a href="https://trussforum.org">Visit Truss Forum</a>
-        <a href="https://signalor.app">Visit Signalor</a>
+    <ProjectSpinner {t} />
+    <nav class="outro" aria-label={t.linksLabel}>
+        <a href="https://trussforum.org">{t.visitTruss}</a>
+        <a href="https://signalor.app">{t.visitSignalor}</a>
         <a href="https://www.linkedin.com/in/matthieu-fuller">LinkedIn</a>
         <a href="https://github.com/sojs-coder">GitHub</a>
     </nav>
     <footer class="signoff">
-        <p>Thanks for stopping by</p>
+        <p>{t.thanks}</p>
         <p class="sig">- Matthieu</p>
     </footer>
 </main>

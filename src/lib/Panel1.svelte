@@ -1,18 +1,14 @@
 <script>
     import Canvas from "../Canvas.svelte";
+    import { en } from "../i18n.js";
+    let { t = en } = $props();
 </script>
 
 <section class="panel panel-1" aria-label="Intro">
     <Canvas />
     <div class="header-identity">
         <span class="name">Matthieu Fuller</span>
-        <span class="header-desc"
-            >UCSD CS &amp; Math &middot; Building <a
-                href="https://signalor.app"
-                target="_blank"
-                rel="noreferrer">Signalor</a
-            > &middot; Engineer</span
-        >
+        <span class="header-desc">{@html t.headerDesc}</span>
     </div>
     <nav>
         <a href="mailto:sojscoder@gmail.com">sojscoder@gmail.com</a>
@@ -24,7 +20,7 @@
         <a href="https://github.com/sojs-coder" target="_blank" rel="noreferrer"
             >GitHub</a
         >
-        <a href="/resume.html">Resume</a>
+        <a href="/resume.html">{t.resume}</a>
     </nav>
 </section>
 
@@ -63,13 +59,13 @@
         line-height: 1.5;
     }
 
-    .header-desc a {
+    .header-desc :global(a) {
         color: rgba(17, 17, 17, 0.7);
         text-decoration: underline;
         text-underline-offset: 2px;
     }
 
-    .header-desc a:hover {
+    .header-desc :global(a:hover) {
         color: #111;
     }
 

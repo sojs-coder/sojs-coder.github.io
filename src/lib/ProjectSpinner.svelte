@@ -1,6 +1,8 @@
 <script>
     import { onMount } from "svelte";
     import { heroProjects, archiveProjects } from "./Panel3.svelte";
+    import { en } from "../i18n.js";
+    let { t = en } = $props();
 
     // A closed ring of photos on a cylinder turning about a vertical axis, driven by page scroll:
     // the section is tall, the stage sticks, and scrolling through it turns the ring once.
@@ -17,6 +19,7 @@
 
     let section, pos = $state(0);
     const current = $derived(projects[((Math.round(pos) % N) + N) % N]);
+    const copy = $derived({ award: current.award, ...t.projects[current.title] }); // translated award/description, if any
     // angle of card i, wrapped to [-180, 180)
     const angle = (i) => ((((i - pos) * STEP) % 360) + 540) % 360 - 180;
 
@@ -36,9 +39,9 @@
     });
 </script>
 
-<section class="spinner" bind:this={section} aria-label="Projects" style:height={`${N * PER + 100}vh`}>
+<section class="spinner" bind:this={section} aria-label={t.projectsLabel} style:height={`${N * PER + 100}vh`}>
     <div class="stage">
-        <h2 class="heading">Projects...</h2>
+        <h2 class="heading">{t.projectsHeading}</h2>
         <div class="ring" style:transform={`translateZ(calc(var(--w) * ${-R}))`}>
             {#each projects as p, i (p.id)}
                 {@const a = angle(i)}
@@ -60,7 +63,8 @@
         </div>
         <div class="name" aria-live="polite">
             <h3>{current.title}</h3>
-            {#if current.award}<p class="award">{current.award}</p>{/if}
+            {#if copy.award}<p class="award">{copy.award}</p>{/if}
+            {#if copy.description}<p class="desc">{copy.description}</p>{/if}
         </div>
     </div>
 </section>
@@ -75,5 +79,6 @@
     .name { position: absolute; left: 0; right: 0; top: calc(50% + var(--w) * .3125 + 1rem); margin: 0; padding: 0 1.5rem; text-align: center; }
     .heading { position: absolute; left: 0; right: 0; bottom: calc(50% + var(--w) * .3125 + 4.5rem); margin: 0; padding: 0 1.5rem; text-align: center; font-size: clamp(2rem, 3.6vw, 3.4rem); font-weight: 400; letter-spacing: -.03em; line-height: 1; }
     .name h3 { margin: 0; font-size: clamp(1.6rem, 2.4vw, 2.2rem); font-weight: 400; letter-spacing: -.02em; }
+    .desc { margin: .5rem auto 0; max-width: 32rem; font-size: clamp(1rem, 1.2vw, 1.15rem); line-height: 1.45; color: #555; }
     .award { margin: .4rem 0 0; font-size: .85rem; letter-spacing: .08em; text-transform: uppercase; color: #777; }
 </style>
