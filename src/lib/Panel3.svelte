@@ -81,7 +81,7 @@
             liveUrl: "/Relief/",
             width: 900,
             height: 562,
-            imageUrl: "/images/relief.png",
+            imageUrl: "/images/relief-office.png",
         },
         {
             id: "truss",
