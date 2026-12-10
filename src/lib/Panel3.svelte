@@ -76,9 +76,9 @@
         {
             id: "relief-light",
             title: "Relief Light",
-            description: "2.5D relighting of a photo from AI-generated normal, reflectance and surface maps.",
+            description: "2.5D relighting: drop in normal, surface and reflect maps and move a light across them.",
             category: "Project",
-            liveUrl: "/relief/",
+            liveUrl: "/Relief/",
             width: 900,
             height: 562,
             imageUrl: "/images/relief.png",
