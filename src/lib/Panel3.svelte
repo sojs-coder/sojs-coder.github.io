@@ -74,6 +74,16 @@
 
     export const archiveProjects = [
         {
+            id: "sentehal",
+            title: "Sentəhal",
+            description: "Translator and in-browser mini GPT for a class conlang, trained on 770k sentence pairs.",
+            category: "Project",
+            liveUrl: "https://matthieufuller.com/sentehal/",
+            width: 1440,
+            height: 900,
+            imageUrl: "/images/sentehal.png",
+        },
+        {
             id: "relief-light",
             title: "Relief Light",
             description: "2.5D relighting: drop in normal, surface and reflect maps and move a light across them.",
