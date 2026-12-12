@@ -74,6 +74,16 @@
 
     export const archiveProjects = [
         {
+            id: "ukraine-conflict",
+            title: "Ukraine Conflict",
+            description: "Week-by-week map of the war in Ukraine from public data: ISW control lines and NASA fire detections, rebuilt daily.",
+            category: "Project",
+            liveUrl: "https://sojs.dev/ukraine-conflict/",
+            width: 1440,
+            height: 900,
+            imageUrl: "/images/ukraine-conflict.png",
+        },
+        {
             id: "sentehal",
             title: "Sentəhal",
             description: "Translator and in-browser mini GPT for a class conlang, trained on 770k sentence pairs.",
