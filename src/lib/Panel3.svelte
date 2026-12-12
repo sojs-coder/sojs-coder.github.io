@@ -75,7 +75,7 @@
     export const archiveProjects = [
         {
             id: "ukraine-conflict",
-            title: "Ukraine Conflict",
+            title: "Ukraine Conflict Tracker",
             description: "Week-by-week map of the war in Ukraine from public data: ISW control lines and NASA fire detections, rebuilt daily.",
             category: "Project",
             liveUrl: "https://sojs.dev/ukraine-conflict/",
