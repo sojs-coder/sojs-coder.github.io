@@ -54,7 +54,7 @@
         "Matthieu Fuller is so cool",
         "Made you look lol",
         "dont leave!!",
-        "please done close me",
+        "please don't close me",
         "come back soon!",
         "refresh, help my GA4 metrics",
     ]
