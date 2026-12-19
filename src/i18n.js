@@ -6,7 +6,7 @@ export const en = {
     lang: "en",
     sections: [
         {
-            word: "think",
+            word: "Think",
             heading: "Hello",
             body: [
                 "I'm Matthieu. I am a student at <a href=\"https://ucsd.edu\">UC San Diego</a>, where I help lead <a href=\"https://sdx.community\">SDx</a> and <a href=\"https://trussforum.org\">Truss</a>.",
@@ -64,7 +64,7 @@ export const en = {
     visitSignalor: "Visit Signalor",
     thanks: "Thanks for stopping by",
     // Panel1 header
-    headerDesc: "UCSD CS &amp; Math &middot; Building <a href=\"https://signalor.app\" target=\"_blank\" rel=\"noreferrer\">Signalor</a> &middot; Engineer",
+    headerDesc: "UCSD CS &amp; Math &middot; Building <a href=\"https://signalor.app\" target=\"_blank\" rel=\"noreferrer\">Signalor</a>",
     resume: "Resume",
     // ProjectSpinner
     projectsLabel: "Projects",

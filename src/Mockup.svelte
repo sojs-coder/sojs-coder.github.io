@@ -1,162 +1,72 @@
 <script>
     import { onMount } from "svelte";
-    import Panel1 from "./lib/Panel1.svelte";
+    import { createLife, STEPS, SETTLED } from "./lib/life.js";
     import ProjectSpinner from "./lib/ProjectSpinner.svelte";
 
     import { en } from "./i18n.js";
 
-    // All copy lives in i18n.js (`en` here, `cl` for /cl). Each section is one word on the picker drum
-    // plus the text box beside it; the scroll length and timeline follow the number of sections.
     let { t = en } = $props();
     const sections = t.sections;
-    const SLIDE_MS = 3000;
+    const HOLD = 55, SWAP = 95;
+    const duration = SWAP + HOLD;
+    const SCROLL = (sections.length + 1) * duration;
+    const clamp = v => Math.max(0, Math.min(1, v));
 
-    // Timeline, in vh of scroll from the top of the sequence
-    const LEAD = 333; // the flock + "And all there is left to do is" intro plays over this
-    const MOVE = [166, 250]; // first word grows and slides to its side
-    const FIRST = [250, 350]; // first text box rises in beside it
-    const HOLD = 80; // pause on each section
-    const SWAP = 100; // one turn of the drum
-    const swapAt = (k) => 350 + HOLD + (k - 1) * (SWAP + HOLD); // when the turn to section k starts (k >= 1)
-    const SCROLL = swapAt(sections.length); // = end of the last section's hold
-
-    let sequence, canvas, para;
-    let scrolled = $state(0),
-        vw = $state(1),
-        vh = $state(1),
-        reduced = $state(false);
-    let tick = $state(0); // slideshow clock, shared by every slideshow
-
-    const clamp = (v) => Math.max(0, Math.min(1, v));
-    const seg = (a, b) => clamp((scrolled - a) / (b - a));
-    const smooth = (t) => t * t * (3 - 2 * t);
-    const outQuint = (t) => 1 - (1 - t) ** 5;
-
-    const portrait = $derived(vw < vh);
-    const q = $derived(Math.min(1, scrolled / LEAD));
-    // drum position: 0 = first word facing you, 1 = second word, ...
-    const turned = $derived(
-        reduced
-            ? 0
-            : sections
-                  .slice(1)
-                  .reduce(
-                      (f, _, i) =>
-                          f + smooth(seg(swapAt(i + 1), swapAt(i + 1) + SWAP)),
-                      0,
-                  ),
-    );
-    // each text box rises in during the second half of its turn and lifts away during the first half of the next
-    const boxes = $derived(
-        sections.map((_, k) => {
-            if (reduced) return { o: 1, y: 0 };
-            const start = swapAt(k);
-            const inn = k
-                ? smooth(seg(start + SWAP / 2, start + SWAP))
-                : smooth(seg(...FIRST));
-            const out =
-                k < sections.length - 1
-                    ? smooth(seg(swapAt(k + 1), swapAt(k + 1) + SWAP / 2))
-                    : 0;
-            return { o: inn * (1 - out), y: (1 - inn - out) * 3 };
-        }),
-    );
-
-    const draw = () => {
-        const dpr = devicePixelRatio || 1,
-            W = vw,
-            H = vh;
-        if (
-            canvas.width !== Math.round(W * dpr) ||
-            canvas.height !== Math.round(H * dpr)
-        ) {
-            canvas.width = Math.round(W * dpr);
-            canvas.height = Math.round(H * dpr);
-        }
-        const ctx = canvas.getContext("2d");
-        const cs = getComputedStyle(para),
-            fs = parseFloat(cs.fontSize),
-            lh = fs * 0.98;
-        ctx.setTransform(1, 0, 0, 1, 0, 0);
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        ctx.font = `italic 400 ${fs}px ${cs.fontFamily}`;
-        ctx.letterSpacing = cs.letterSpacing;
-        ctx.textAlign = "center";
-        ctx.fillStyle = "#111";
-
-        const m = ctx.measureText(sections[0].word);
-        const mid = ctx.measureText("x").actualBoundingBoxAscent / 2; // x-height middle, above baseline
-        const widest = Math.max(
-            ...sections.map((s) => ctx.measureText(s.word).width),
-        );
-        // start: where the first word sat under "left to do is"; end: big, on its own side
-        const startY =
-            0.65 * H -
-            0.2 * lh +
-            (lh - m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2 +
-            m.fontBoundingBoxAscent -
-            mid;
-        const S = Math.min(
-            ((portrait ? 0.8 : 0.4) * W) / widest,
-            ((portrait ? 0.3 : 0.5) * H) / fs,
-        );
-        const tx = portrait ? W / 2 : 0.31 * W,
-            ty = portrait ? 0.22 * H : 0.5 * H;
-
-        const t = reduced ? 1 : outQuint(seg(...MOVE));
-        const scale = 1 + (S - 1) * t;
-        const ax = W / 2 + (tx - W / 2) * t,
-            ay = startY + (ty - startY) * t; // word centre, screen space
-
-        // Picker drum: words sit a quarter turn apart on a cylinder turning about a horizontal axis
-        // through the x-height middle. A word at angle a is lifted r*sin(a), squashed and faded by cos(a).
-        const r = 0.55 * fs * scale;
-        sections.forEach(({ word }, k) => {
-            const a = (k - turned) * (Math.PI / 2);
-            if (Math.abs(a) >= Math.PI / 2 || Math.cos(a) < 0.01) return;
-            ctx.globalAlpha = Math.cos(a);
-            ctx.setTransform(
-                dpr * scale,
-                0,
-                0,
-                dpr * scale * Math.cos(a),
-                dpr * ax,
-                dpr * (ay + r * Math.sin(a)),
-            );
-            ctx.fillText(word, 0, mid);
-        });
-        ctx.globalAlpha = 1;
-    };
+    let life, sequence;
+    let scrolled = $state(0), reduced = $state(false), portrait = $state(false);
+    let generation = $state(0), tick = $state(0);
+    const boxes = $derived(sections.map((_, k) => {
+        if (reduced) return 1;
+        const elapsed = scrolled - (k + 1) * duration;
+        const enter = clamp((elapsed - 55) / 40);
+        return k === sections.length - 1 ? enter : enter * clamp((duration + 28 - elapsed) / 28);
+    }));
 
     onMount(() => {
         const mq = matchMedia("(prefers-reduced-motion: reduce)");
-        const update = () => {
+        let render, raf, opened = false;
+        const start = performance.now();
+        function update() {
             reduced = mq.matches;
-            vw = canvas.clientWidth;
-            vh = canvas.clientHeight;
-            const distance = sequence.offsetHeight - window.innerHeight;
-            scrolled =
-                (Math.min(
-                    distance,
-                    Math.max(0, -sequence.getBoundingClientRect().top),
-                ) /
-                    window.innerHeight) *
-                100;
-            draw();
-        };
-        update();
-        document.fonts.ready.then(update);
+            portrait = life.clientWidth < life.clientHeight;
+            scrolled = Math.min(SCROLL, Math.max(0, -sequence.getBoundingClientRect().top * 100 / innerHeight));
+            if (reduced || scrolled > 0) opened = true;
+            if (reduced) return;
+            render ??= createLife(life, t);
+            if (opened) {
+                const scene = Math.floor(scrolled / duration);
+                const offset = scrolled % duration;
+                const step = SETTLED * clamp(offset / SWAP)
+                    + (STEPS - SETTLED) * clamp((offset - SWAP) / HOLD);
+                generation = Math.round(STEPS * (1 + scene) + step);
+            } else {
+                generation = Math.round(STEPS * clamp((performance.now() - start) / 2400));
+                opened = generation === STEPS;
+            }
+            render(generation);
+        }
+        function animate() {
+            update();
+            if (!opened) raf = requestAnimationFrame(animate);
+        }
+        function resize() {
+            render = null;
+            update();
+        }
+        animate();
         window.addEventListener("scroll", update, { passive: true });
-        window.addEventListener("resize", update);
-        mq.addEventListener("change", update);
-        const slides = setInterval(() => reduced || tick++, SLIDE_MS); // reduced motion: slideshows hold still
+        window.addEventListener("resize", resize);
+        mq.addEventListener("change", resize);
+        const slides = setInterval(() => reduced || tick++, 3000);
         return () => {
+            cancelAnimationFrame(raf);
             clearInterval(slides);
             window.removeEventListener("scroll", update);
-            window.removeEventListener("resize", update);
-            mq.removeEventListener("change", update);
+            window.removeEventListener("resize", resize);
+            mq.removeEventListener("change", resize);
         };
     });
+
     let title = $state("Matthieu Fuller");
 
     const comeback = [
@@ -236,40 +146,23 @@
         style:height={reduced ? null : `${SCROLL + 100}vh`}
     >
         <div class="stage">
-            <div
-                class="flock"
-                style:transform={`translateY(${q * 160}vh)`}
-                style:opacity={Math.max(0, 1 - q * 3)}
-            >
-                <Panel1 {t} />
+            <canvas class="life" bind:this={life} aria-hidden="true"></canvas>
+            <div class="hero">
+                <div class="identity" inert={!reduced && scrolled > 0}
+                    style:opacity={reduced ? 1 : clamp((generation - 51) / 10) * clamp(1 - scrolled / 9)}>
+                    <h1>Matthieu Fuller</h1>
+                    <div class="bio">{@html t.headerDesc}</div>
+                </div>
             </div>
-            <div class="statement" style:opacity={clamp((q - 0.12) * 7)}>
-                <p
-                    bind:this={para}
-                    aria-label={`${t.leadLabel} ${sections[0].word}`}
-                >
-                    <span
-                        class="other-words"
-                        style:transform={`translateY(${-Math.max(0, q - 0.48) * 180}vh)`}
-                        style:opacity={Math.max(
-                            0,
-                            1 - Math.max(0, q - 0.48) * 5,
-                        )}
-                    >
-                        {@html t.lead}
-                    </span>
-                </p>
-                <canvas bind:this={canvas} aria-hidden="true"></canvas>
-            </div>
+            <p class="statement">{t.leadLabel} {sections[0].word}</p>
             {#each sections as { heading, body, media }, k}
                 <div
                     class="intro"
                     class:portrait
-                    style:opacity={boxes[k].o}
-                    style:transform={`translateY(calc(${portrait ? 0 : -50}% + ${boxes[k].y}rem))`}
-                    style:visibility={boxes[k].o ? null : "hidden"}
+                    style:opacity={boxes[k]}
+                    style:visibility={boxes[k] ? null : "hidden"}
                 >
-                    <h2>{heading}</h2>
+                    <h2><span>{sections[k].word} / </span>{heading}</h2>
                     {#each body as text}<p>{@html text}</p>{/each}
                     {#if media?.length}
                         <figure class="media">
@@ -287,13 +180,6 @@
                     {/if}
                 </div>
             {/each}
-            <span
-                class="scroll-note"
-                aria-hidden="true"
-                style:opacity={Math.max(0, 1 - q * 8)}
-            >
-                {t.scroll}
-            </span>
         </div>
     </section>
     <section class="afterword" aria-labelledby="afterword-title">
@@ -303,6 +189,7 @@
     </section>
     <ProjectSpinner {t} />
     <nav class="outro" aria-label={t.linksLabel}>
+        <a href="mailto:sojscoder@gmail.com">Email</a>
         <a href="https://trussforum.org">{t.visitTruss}</a>
         <a href="https://signalor.app">{t.visitSignalor}</a>
         <a href="https://www.linkedin.com/in/matthieu-fuller">LinkedIn</a>
@@ -323,64 +210,67 @@
         width: 100%;
         background: #f6f6f3;
         color: #111;
-        font-family: "Cormorant Garamond", "Iowan Old Style", "Times New Roman",
-            serif;
+        font-family: "Cormorant Garamond", "Iowan Old Style", "Times New Roman", serif;
     }
-    :global(body) {
-        overflow-x: hidden;
-    }
-    .sequence {
-        position: relative;
-    }
+    :global(body) { overflow-x: hidden; }
+    .sequence { position: relative; }
     .stage {
         position: sticky;
         top: 0;
         height: 100vh;
         overflow: hidden;
-        background: #f6f6f3;
     }
-    .flock {
-        position: absolute;
-        inset: 0;
-        will-change: transform, opacity;
-    }
-    .statement {
-        position: absolute;
-        inset: 0;
-        display: grid;
-        place-items: center;
-        pointer-events: none;
-        text-align: center;
-    }
-    .statement p {
-        margin: 0;
-        font-size: clamp(3.3rem, 8vw, 8rem);
-        line-height: 0.98;
-        letter-spacing: -0.045em;
-        font-weight: 400;
-    }
-    .other-words {
-        display: block;
-        will-change: transform, opacity;
-    }
-    .statement canvas {
+    .life, .hero {
         position: absolute;
         inset: 0;
         width: 100%;
         height: 100%;
     }
+    .bio {
+        position: absolute;
+        top: calc(50% + min(5vw, 9vh));
+        width: 100%;
+        text-align: center;
+        font-size: clamp(1rem, 1.55vw, 1.5rem);
+        color: #444;
+    }
+    .bio :global(a) {
+        color: #111;
+        text-underline-offset: 0.16em;
+        text-decoration-color: #aaa;
+    }
+    @media (orientation: portrait) {
+        .bio { top: calc(50% + 18vw); }
+    }
+    h1, .statement, .intro h2 span {
+        position: absolute;
+        clip-path: inset(50%);
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+    }
     .intro {
         position: absolute;
         top: 50%;
-        left: 62%;
-        right: 6%;
-        max-width: 30rem;
-        will-change: transform, opacity;
+        transform: translateY(-50%);
+        left: 57%;
+        right: 5%;
+        max-width: 32rem;
+        background: #f6f6f3;
+        box-shadow: 0 0 40px 30px #f6f6f3;
     }
     .intro.portrait {
-        top: 34%;
+        top: 30%;
+        transform: none;
         left: 1.5rem;
         right: 1.5rem;
+        margin: auto;
+    }
+    @media (max-height: 650px) {
+        .intro, .intro.portrait {
+            max-height: 61vh;
+            overflow-y: auto;
+        }
     }
     .media {
         position: relative;
@@ -428,16 +318,6 @@
     .intro p :global(a:focus-visible) {
         text-decoration-color: currentColor;
     }
-    .scroll-note {
-        position: absolute;
-        bottom: 2rem;
-        left: 50%;
-        transform: translateX(-50%);
-        font-size: 0.8rem;
-        letter-spacing: 0.08em;
-        white-space: nowrap;
-        color: #777;
-    }
     .afterword {
         max-width: 45rem;
         margin: 0 auto;
@@ -456,13 +336,13 @@
         line-height: 1.55;
         color: #444;
     }
-    .afterword a {
+    .afterword :global(a) {
         color: #111;
         text-decoration-color: #bbb;
         text-underline-offset: 0.15em;
     }
-    .afterword a:hover,
-    .afterword a:focus-visible {
+    .afterword :global(a):hover,
+    .afterword :global(a):focus-visible {
         text-decoration-color: currentColor;
     }
     .outro {
@@ -512,31 +392,30 @@
             height: auto;
             overflow: visible;
         }
-        .flock {
-            position: relative;
-            transform: none !important;
-            opacity: 1 !important;
-        }
-        .statement {
-            position: relative;
+        .hero {
             height: 100vh;
-            opacity: 1 !important;
+            position: relative;
+            display: grid;
+            place-items: center;
+            text-align: center;
         }
-        .other-words {
-            display: none;
-        }
-        .intro,
-        .intro.portrait {
+        h1, .statement, .intro h2 span {
             position: static;
+            clip-path: none;
+            width: auto;
+            height: auto;
+            overflow: visible;
+        }
+        .statement { text-align: center; padding: 3rem; }
+        .life { display: none; }
+        .bio { position: static; }
+        .intro, .intro.portrait {
+            position: static;
+            max-height: none;
             margin: 0 auto;
             padding: 0 1.5rem 4rem;
-            transform: none !important;
+            transform: none;
         }
-        .media img {
-            transition: none;
-        }
-        .scroll-note {
-            display: none;
-        }
+        .media img { transition: none; }
     }
 </style>
